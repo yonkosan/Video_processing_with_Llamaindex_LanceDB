@@ -4,16 +4,18 @@ This project processes videos by extracting frames, audio, and text, then create
 
 ## Features
 
-- **Video Processing**: Download YouTube videos and extract frames at configurable FPS
+- **Video Processing**: Download YouTube videos using yt-dlp and extract frames at configurable FPS
 - **Audio Extraction**: Extract audio from videos and transcribe to text
 - **Multimodal Indexing**: Create searchable indices from video frames and transcribed text
-- **Free LLM Integration**: Uses Ollama (local) and HuggingFace embeddings
+- **Free LLM Integration**: Uses Ollama (local) and CLIP embeddings
 - **Intelligent Querying**: Query the processed video content using natural language
+- **Windows Path Compatibility**: Fixed path handling for Windows systems
+- **Context Length Management**: Automatic truncation to prevent overflow errors
 
 ## Prerequisites
 
 - Python 3.8+
-- FFmpeg (for video/audio processing)
+- yt-dlp (for video downloading and processing)
 - Ollama (for local LLM - optional)
 
 ## Installation
@@ -40,14 +42,14 @@ This project processes videos by extracting frames, audio, and text, then create
    pip install -r requirements.txt
    ```
 
-4. **Install FFmpeg:**
-   - **Windows**: Download from [FFmpeg website](https://ffmpeg.org/download.html) or use chocolatey: `choco install ffmpeg`
-   - **macOS**: `brew install ffmpeg`
-   - **Ubuntu/Debian**: `sudo apt install ffmpeg`
+4. **Install yt-dlp (if not already installed):**
+   ```bash
+   pip install yt-dlp
+   ```
 
 5. **Install Ollama (Optional - for local LLM):**
    - Download from [Ollama website](https://ollama.ai/)
-   - Install and run: `ollama run llama2`
+   - Install and run: `ollama run llava` (recommended for multimodal processing)
 
 ## Usage
 
@@ -76,11 +78,7 @@ python main.py
 
 ```python
 # Custom configuration
-processor = VideoProcessor(
-    output_base_path="./custom_output",
-    frame_fps=0.5,  # Extract 1 frame every 2 seconds
-    max_frames=30   # Maximum frames to extract
-)
+processor = VideoProcessor("./output")
 
 # Process without query
 processor.process_video(video_url)
@@ -93,16 +91,14 @@ results = processor.query_index(index, "Your question here")
 ## Configuration
 
 ### Output Directory Structure
-
-```
 output/
-├── video/           # Downloaded videos
-├── mixed_data/      # Extracted frames and transcripts
-│   ├── frames/      # Video frames
-│   ├── audio.wav    # Extracted audio (temporary)
-│   └── transcript.txt # Transcribed text
-└── lancedb/         # Vector database files
-```
+├── video/ # Downloaded videos (via yt-dlp)
+├── mixed_data/ # Extracted frames and transcripts
+│ ├── frames/ # Video frames (PNG format)
+│ ├── audio.wav # Extracted audio (temporary)
+│ └── transcript.txt # Transcribed text with metadata
+└── lancedb/ # Vector database files
+
 
 ### Environment Variables
 
@@ -116,14 +112,18 @@ MAX_FRAMES=20
 
 # Optional: Ollama configuration
 OLLAMA_HOST=http://localhost:11434
-OLLAMA_MODEL=llama2
+OLLAMA_MODEL=llava
 ```
 
 ## Free Alternatives Used
 
 ### LLM Models
-- **Ollama**: Local LLM models (llama2, mistral, etc.)
-- **HuggingFace**: Free embedding models
+- **Ollama**: Local LLM models (llava recommended for multimodal)
+- **CLIP**: Multimodal embeddings for images and text
+
+### Video Processing
+- **yt-dlp**: Advanced video downloading and processing (replaces ffmpeg)
+- **moviepy**: Video frame extraction and audio processing
 
 ### Speech Recognition
 - **Google Speech Recognition**: Free tier (requires internet)
@@ -132,32 +132,60 @@ OLLAMA_MODEL=llama2
 ### Vector Database
 - **LanceDB**: Open-source vector database
 
+## Recent Updates & Fixes
+
+### ✅ **Fixed Issues:**
+- **Windows Path Compatibility**: Normalized backslashes to forward slashes
+- **Context Length Overflow**: Added automatic document truncation (4000 chars)
+- **File Creation Errors**: Fixed directory vs file creation conflicts
+- **Import Errors**: Corrected CLIP embedding imports
+- **Memory Management**: Limited frame extraction to 20 frames
+- **Video Download**: Switched from ffmpeg to yt-dlp for better reliability
+
+### 🔧 **Technical Improvements:**
+- **Path Normalization**: `str(text_file).replace('\\', '/')`
+- **Context Limits**: `max_context_length = 4000`
+- **Error Handling**: Enhanced try-catch blocks with specific warnings
+- **File Validation**: Check file existence and size before processing
+- **yt-dlp Integration**: More robust video downloading with metadata extraction
+
 ## Troubleshooting
 
 ### Common Issues
 
-1. **FFmpeg not found:**
-   - Ensure FFmpeg is installed and in your PATH
-   - Restart your terminal after installation
+1. **yt-dlp not found:**
+   - Ensure yt-dlp is installed: `pip install yt-dlp`
+   - Check if it's in your PATH: `yt-dlp --version`
 
-2. **Ollama connection failed:**
+2. **Video download fails:**
+   - Check internet connection
+   - Verify the YouTube URL is valid and accessible
+   - Some videos may have restrictions (age, region, etc.)
+
+3. **Ollama connection failed:**
    - Make sure Ollama is running: `ollama serve`
    - Check if the model is downloaded: `ollama list`
+   - Use `ollama run llava` for multimodal support
 
-3. **Memory issues with large videos:**
-   - Reduce `frame_fps` to extract fewer frames
-   - Set `max_frames` to limit total frames
+4. **Memory issues with large videos:**
+   - Frame limit is set to 20 frames (configurable in code)
+   - FPS is set to 0.2 (1 frame every 5 seconds)
 
-4. **Speech recognition fails:**
+5. **Speech recognition fails:**
    - Check internet connection for Google Speech Recognition
    - Ensure audio file is valid and not corrupted
 
+6. **Path-related errors:**
+   - The code now automatically normalizes Windows paths
+   - All file operations use proper pathlib handling
+
 ### Performance Tips
 
-- Use lower FPS for longer videos
-- Limit maximum frames for memory efficiency
-- Process videos in smaller chunks if needed
+- Use lower FPS for longer videos (default: 0.2 FPS)
+- Frame limit is set to 20 to prevent memory issues
+- Context length is limited to 4000 characters
 - Use SSD storage for better I/O performance
+- yt-dlp provides better download speeds and reliability than ffmpeg
 
 ## API Reference
 
@@ -166,9 +194,9 @@ OLLAMA_MODEL=llama2
 #### Methods
 
 - `__init__(output_base_path)`: Initialize processor
-- `download_video(url)`: Download YouTube video
-- `extract_frames(video_path, fps)`: Extract frames from video
-- `extract_audio(video_path)`: Extract audio from video
+- `download_video(url)`: Download YouTube video using yt-dlp
+- `extract_frames(video_path, fps)`: Extract frames from video using moviepy
+- `extract_audio(video_path)`: Extract audio from video using moviepy
 - `transcribe_audio(audio_path)`: Convert audio to text
 - `create_multimodal_index(frame_paths, text)`: Create searchable index
 - `query_index(index, query)`: Query the index
@@ -177,8 +205,8 @@ OLLAMA_MODEL=llama2
 #### Parameters
 
 - `output_base_path`: Base directory for output files
-- `fps`: Frames per second for frame extraction
-- `max_frames`: Maximum number of frames to extract
+- `fps`: Frames per second for frame extraction (default: 0.2)
+- `max_frames`: Maximum number of frames to extract (default: 20)
 
 ## Examples
 
@@ -196,8 +224,8 @@ results = processor.process_video(video_url, query)
 
 ```python
 processor = VideoProcessor("./output")
-metadata = processor.download_video(video_url)
-frames = processor.extract_frames(video_path, fps=1.0)  # 1 frame per second
+metadata, video_file = processor.download_video(video_url)
+frames = processor.extract_frames(video_file, fps=1.0)  # 1 frame per second
 ```
 
 ### Example 3: Custom Processing Pipeline
@@ -206,9 +234,9 @@ frames = processor.extract_frames(video_path, fps=1.0)  # 1 frame per second
 processor = VideoProcessor("./output")
 
 # Step-by-step processing
-metadata = processor.download_video(video_url)
-frames = processor.extract_frames(video_path)
-audio = processor.extract_audio(video_path)
+metadata, video_file = processor.download_video(video_url)
+frames = processor.extract_frames(video_file)
+audio = processor.extract_audio(video_file)
 text = processor.transcribe_audio(audio)
 index = processor.create_multimodal_index(frames, text)
 
@@ -233,4 +261,6 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - LlamaIndex for the multimodal framework
 - LanceDB for vector storage
 - Ollama for local LLM capabilities
-- HuggingFace for free embedding models
+- CLIP for multimodal embeddings
+- yt-dlp for reliable video downloading and processing
+- moviepy for video frame extraction and audio processing
