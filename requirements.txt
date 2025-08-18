@@ -1,0 +1,36 @@
+# Core video processing libraries
+moviepy>=1.0.3
+pytube>=15.0.0
+pydub>=0.25.1
+SpeechRecognition>=3.10.0
+ffmpeg-python>=0.2.0
+soundfile>=0.12.1
+
+# Image processing
+Pillow>=10.0.0
+matplotlib>=3.7.0
+scikit-image>=0.21.0
+
+# Machine learning and AI
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+sentence-transformers>=2.2.0
+
+# LlamaIndex and vector stores
+llama-index-core>=0.13.0
+llama-index-vector-stores-lancedb>=0.1.0
+llama-index-embeddings-clip>=0.1.0
+llama-index-llms-ollama>=0.1.0
+
+# Database
+lancedb>=0.24.0
+
+# Utilities
+numpy>=1.24.0
+requests>=2.31.0
+pathlib2>=2.3.7
+typing-extensions>=4.5.0
+
+# Optional: For better audio processing
+librosa>=0.10.0
